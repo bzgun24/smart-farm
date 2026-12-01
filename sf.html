@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgriSense Smart Farm - เชื่อมต่อ Supabase</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt -->
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Supabase JS SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body { font-family: 'Prompt', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+    <!-- Navbar -->
+    <nav class="bg-white/90 backdrop-blur-md border-b border-emerald-100 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2.5 cursor-pointer" onclick="showLanding()">
+                <div class="bg-emerald-600 text-white p-2 rounded-xl shadow-sm">
+                    <i data-lucide="sprout" class="w-6 h-6"></i>
+                </div>
+                <span class="font-bold text-xl tracking-tight text-emerald-950">Agri<span class="text-emerald-600">Sense</span></span>
+            </div>
+
+            <!-- เมนูเมื่อยังไม่ล็อกอิน -->
+            <div id="nav-guest" class="flex items-center gap-3">
+                <button onclick="openAuthModal('login')" class="px-4 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-50 rounded-lg transition">
+                    เข้าสู่ระบบ
+                </button>
+                <button onclick="openAuthModal('register')" class="px-4 py-2 text-sm font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-sm transition">
+                    สมัครสมาชิก
+                </button>
+            </div>
+
+            <!-- เมนูเมื่อล็อกอินแล้ว -->
+            <div id="nav-user" class="hidden flex items-center gap-4">
+                <div class="text-right hidden sm:block">
+                    <p id="nav-farm-name" class="text-sm font-semibold text-emerald-900">ฟาร์ม...</p>
+                    <p id="nav-user-name" class="text-xs text-slate-500">ผู้ใช้งาน...</p>
+                </div>
+                <button onclick="handleLogout()" class="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50 rounded-lg transition border border-rose-200">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                    <span>ออกจากระบบ</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ==================== 1. LANDING PAGE ==================== -->
+    <main id="landing-view">
+        <section class="relative overflow-hidden py-16 lg:py-24 bg-gradient-to-b from-emerald-50/80 to-slate-50">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-2 gap-12 items-center">
+                <div>
+                    <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-medium mb-6">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        เชื่อมต่อฐานข้อมูล Supabase Cloud Real-time
+                    </div>
+                    <h1 class="text-4xl lg:text-5xl font-bold text-slate-900 leading-tight mb-6">
+                        ยกระดับการทำเกษตรด้วย <span class="text-emerald-600">Smart Farm IoT</span> อัจฉริยะ
+                    </h1>
+                    <p class="text-lg text-slate-600 mb-8 leading-relaxed">
+                        ติดตามสภาพอากาศ ความชื้นในดิน และสั่งการเปิด-ปิดระบบน้ำในโรงเรือนได้จากทุกที่ บันทึกข้อมูลลงฐานข้อมูลจริงอย่างปลอดภัย
+                    </p>
+                    <div class="flex flex-wrap gap-4">
+                        <button onclick="openAuthModal('register')" class="px-6 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-xl shadow-lg shadow-emerald-600/20 flex items-center gap-2 transition">
+                            <span>เริ่มต้นใช้งานฟรี</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="openAuthModal('login')" class="px-6 py-3.5 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-xl border border-slate-200 shadow-sm transition">
+                            เข้าสู่ระบบฟาร์มของคุณ
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Preview Card -->
+                <div class="bg-white p-6 rounded-2xl shadow-xl border border-slate-100">
+                    <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="cpu" class="w-5 h-5 text-emerald-600"></i>
+                            <span class="font-semibold text-slate-800">สถานะโรงเรือนตัวอย่าง #01</span>
+                        </div>
+                        <span class="px-2.5 py-1 bg-emerald-100 text-emerald-700 text-xs font-medium rounded-full">Online</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="p-4 rounded-xl bg-orange-50/70 border border-orange-100">
+                            <p class="text-xs text-orange-600 font-medium">อุณหภูมิโรงเรือน</p>
+                            <p class="text-2xl font-bold text-slate-800 mt-1">28.5 °C</p>
+                        </div>
+                        <div class="p-4 rounded-xl bg-blue-50/70 border border-blue-100">
+                            <p class="text-xs text-blue-600 font-medium">ความชื้นสัมพัทธ์</p>
+                            <p class="text-2xl font-bold text-slate-800 mt-1">68 %</p>
+                        </div>
+                        <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-100">
+                            <p class="text-xs text-emerald-600 font-medium">ความชื้นในดิน</p>
+                            <p class="text-2xl font-bold text-slate-800 mt-1">54 %</p>
+                        </div>
+                        <div class="p-4 rounded-xl bg-amber-50/70 border border-amber-100">
+                            <p class="text-xs text-amber-600 font-medium">ความเข้มแสง</p>
+                            <p class="text-2xl font-bold text-slate-800 mt-1">14,200 Lux</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== 2. DASHBOARD VIEW ==================== -->
+    <main id="dashboard-view" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Header -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+            <div>
+                <h1 id="dash-farm-title" class="text-2xl font-bold text-slate-900">ยินดีต้อนรับสู่ฟาร์มของคุณ</h1>
+                <p class="text-sm text-slate-500">ระบบควบคุมและติดตามสถานะโรงเรือนแบบเรียลไทม์ (บันทึกข้อมูลลง Supabase)</p>
+            </div>
+            <button onclick="refreshSensors()" class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-medium rounded-xl shadow-sm transition">
+                <i data-lucide="refresh-cw" class="w-4 h-4 text-emerald-600"></i>
+                <span>อัปเดตค่าเซ็นเซอร์</span>
+            </button>
+        </div>
+
+        <!-- Sensor Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+            <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm text-slate-500">อุณหภูมิอากาศ</p>
+                        <h3 id="val-temp" class="text-3xl font-bold text-slate-800 mt-1">28.4 °C</h3>
+                    </div>
+                    <div class="p-2.5 bg-orange-50 text-orange-600 rounded-xl"><i data-lucide="thermometer" class="w-5 h-5"></i></div>
+                </div>
+                <p class="text-xs text-emerald-600 mt-3">● อยู่ในเกณฑ์เหมาะสม</p>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm text-slate-500">ความชื้นสัมพัทธ์</p>
+                        <h3 id="val-humid" class="text-3xl font-bold text-slate-800 mt-1">65 %</h3>
+                    </div>
+                    <div class="p-2.5 bg-blue-50 text-blue-600 rounded-xl"><i data-lucide="droplets" class="w-5 h-5"></i></div>
+                </div>
+                <p class="text-xs text-emerald-600 mt-3">● ปกติ</p>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm text-slate-500">ความชื้นในดิน</p>
+                        <h3 id="val-soil" class="text-3xl font-bold text-slate-800 mt-1">52 %</h3>
+                    </div>
+                    <div class="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl"><i data-lucide="sprout" class="w-5 h-5"></i></div>
+                </div>
+                <p class="text-xs text-emerald-600 mt-3">● ดินชุ่มชื้นกำลังดี</p>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm text-slate-500">ความเข้มแสง</p>
+                        <h3 id="val-light" class="text-3xl font-bold text-slate-800 mt-1">15,400 Lux</h3>
+                    </div>
+                    <div class="p-2.5 bg-amber-50 text-amber-600 rounded-xl"><i data-lucide="sun" class="w-5 h-5"></i></div>
+                </div>
+                <p class="text-xs text-emerald-600 mt-3">● แสงเพียงพอต่อการสังเคราะห์แสง</p>
+            </div>
+        </div>
+
+        <!-- Control Panel & Activity Logs -->
+        <div class="grid lg:grid-cols-3 gap-6">
+            <!-- Device Controls -->
+            <div class="lg:col-span-1 bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+                <h2 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                    <i data-lucide="sliders" class="w-5 h-5 text-emerald-600"></i>
+                    <span>แผงควบคุมอุปกรณ์ IoT</span>
+                </h2>
+                <div class="space-y-4">
+                    <!-- ปั๊มน้ำ -->
+                    <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-100">
+                        <div class="flex items-center gap-3">
+                            <div class="p-2 bg-blue-100 text-blue-600 rounded-lg"><i data-lucide="waves" class="w-5 h-5"></i></div>
+                            <div>
+                                <p class="font-medium text-sm text-slate-800">ปั๊มน้ำระบบน้ำหยด</p>
+                                <p class="text-xs text-slate-500">โซนแปลงผักที่ 1</p>
+                            </div>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" class="sr-only peer" onchange="toggleDevice('ปั๊มน้ำระบบน้ำหยด', this.checked)">
+                            <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+                        </label>
+                    </div>
+
+                    <!-- พัดลมระบายอากาศ -->
+                    <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-100">
+                        <div class="flex items-center gap-3">
+                            <div class="p-2 bg-teal-100 text-teal-600 rounded-lg"><i data-lucide="fan" class="w-5 h-5"></i></div>
+                            <div>
+                                <p class="font-medium text-sm text-slate-800">พัดลมระบายอากาศ</p>
+                                <p class="text-xs text-slate-500">ลดความร้อนโรงเรือน</p>
+                            </div>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" class="sr-only peer" onchange="toggleDevice('พัดลมระบายอากาศ', this.checked)">
+                            <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+                        </label>
+                    </div>
+
+                    <!-- ไฟ LED -->
+                    <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-100">
+                        <div class="flex items-center gap-3">
+                            <div class="p-2 bg-amber-100 text-amber-600 rounded-lg"><i data-lucide="lightbulb" class="w-5 h-5"></i></div>
+                            <div>
+                                <p class="font-medium text-sm text-slate-800">ไฟ LED สังเคราะห์แสง</p>
+                                <p class="text-xs text-slate-500">เสริมแสงช่วงเย็น</p>
+                            </div>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" class="sr-only peer" onchange="toggleDevice('ไฟ LED สังเคราะห์แสง', this.checked)">
+                            <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Supabase Database Logs -->
+            <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                        <i data-lucide="database" class="w-5 h-5 text-emerald-600"></i>
+                        <span>ประวัติการสั่งงาน (ดึงข้อมูลจริงจาก Supabase)</span>
+                    </h2>
+                    <button onclick="loadDeviceLogs()" class="text-xs text-emerald-600 hover:underline">รีเฟรชข้อมูล</button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-xs text-slate-500 uppercase">
+                                <th class="py-3 px-4">วัน-เวลา</th>
+                                <th class="py-3 px-4">อุปกรณ์</th>
+                                <th class="py-3 px-4">สถานะ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logs-table-body" class="text-sm divide-y divide-slate-100">
+                            <tr>
+                                <td colspan="3" class="py-6 text-center text-slate-400">กำลังโหลดข้อมูล...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ==================== 3. AUTH MODAL (สมัครสมาชิก / ล็อกอิน) ==================== -->
+    <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 sm:p-8 shadow-2xl relative">
+            <button onclick="closeAuthModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+
+            <div class="text-center mb-6">
+                <div class="inline-flex p-3 bg-emerald-100 text-emerald-600 rounded-2xl mb-3">
+                    <i data-lucide="sprout" class="w-7 h-7"></i>
+                </div>
+                <h2 id="modal-title" class="text-2xl font-bold text-slate-900">เข้าสู่ระบบ</h2>
+                <p id="modal-subtitle" class="text-sm text-slate-500 mt-1">จัดการสมาร์ทฟาร์มของคุณผ่านระบบคลาวด์</p>
+            </div>
+
+            <!-- Alert Message -->
+            <div id="auth-alert" class="hidden mb-4 p-3 rounded-xl text-sm"></div>
+
+            <!-- ฟอร์มเข้าสู่ระบบ -->
+            <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">อีเมล</label>
+                    <input type="email" id="login-email" required placeholder="farmer@example.com" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">รหัสผ่าน</label>
+                    <input type="password" id="login-password" required placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none">
+                </div>
+                <button type="submit" id="btn-login" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-xl shadow-sm transition">
+                    เข้าสู่ระบบ
+                </button>
+            </form>
+
+            <!-- ฟอร์มสมัครสมาชิก -->
+            <form id="register-form" onsubmit="handleRegister(event)" class="hidden space-y-3.5">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">ชื่อ-นามสกุล</label>
+                    <input type="text" id="reg-fullname" required placeholder="สมชาย ใจดี" class="w-full px-4 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-emerald-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">ชื่อฟาร์ม</label>
+                    <input type="text" id="reg-farmname" required placeholder="ฟาร์มสุขใจ ออร์แกนิก" class="w-full px-4 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-emerald-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">เบอร์โทรศัพท์</label>
+                    <input type="tel" id="reg-phone" placeholder="081-234-5678" class="w-full px-4 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-emerald-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">อีเมล</label>
+                    <input type="email" id="reg-email" required placeholder="farmer@example.com" class="w-full px-4 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-emerald-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">รหัสผ่าน (อย่างน้อย 6 ตัวอักษร)</label>
+                    <input type="password" id="reg-password" required minlength="6" placeholder="••••••••" class="w-full px-4 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-emerald-500 outline-none">
+                </div>
+                <button type="submit" id="btn-register" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-xl shadow-sm transition mt-2">
+                    สมัครสมาชิกและเข้าใช้งาน
+                </button>
+            </form>
+
+            <!-- สลับโหมด Login / Register -->
+            <div class="mt-6 text-center text-sm text-slate-600">
+                <span id="switch-text">ยังไม่มีบัญชีใช่ไหม?</span>
+                <button type="button" id="switch-btn" onclick="toggleAuthMode()" class="text-emerald-600 font-semibold hover:underline ml-1">
+                    สมัครสมาชิกเลย
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // ตั้งค่าการเชื่อมต่อ SUPABASE PROJECT ของคุณ (hhmifjypqtnaysgntggr)
+        // =========================================================================
+        const SUPABASE_URL = 'https://hhmifjypqtnaysgntggr.supabase.co';
+        // ⚠️ นำ anon public key จากหน้า Project Settings > API มาวางแทนที่ข้อความด้านล่างนี้
+        const SUPABASE_ANON_KEY = 'sb_publishable_ioAusuCnPNuyQxHa2djXxA_T0KPuMC0';
+
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        let currentAuthMode = 'login';
+        let currentUser = null;
+
+        // เรียกใช้งานไอคอน
+        lucide.createIcons();
+
+        // ตรวจสอบสถานะการล็อกอินเมื่อเปิดหน้าเว็บ
+        window.addEventListener('DOMContentLoaded', async () => {
+            if (SUPABASE_ANON_KEY === 'sb_publishable_ioAusuCnPNuyQxHa2djXxA_T0KPuMC0') {
+                console.warn('กรุณาใส่ SUPABASE_ANON_KEY ก่อนใช้งานจริง');
+            }
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            if (session) {
+                currentUser = session.user;
+                await enterDashboard();
+            }
+        });
+
+        // จัดการ Modal สมัครสมาชิก / เข้าสู่ระบบ
+        function openAuthModal(mode) {
+            currentAuthMode = mode;
+            hideAlert();
+            updateModalUI();
+            document.getElementById('auth-modal').classList.remove('hidden');
+        }
+
+        function closeAuthModal() {
+            document.getElementById('auth-modal').classList.add('hidden');
+        }
+
+        function toggleAuthMode() {
+            currentAuthMode = currentAuthMode === 'login' ? 'register' : 'login';
+            hideAlert();
+            updateModalUI();
+        }
+
+        function updateModalUI() {
+            const isLogin = currentAuthMode === 'login';
+            document.getElementById('modal-title').innerText = isLogin ? 'เข้าสู่ระบบ' : 'สมัครสมาชิกใหม่';
+            document.getElementById('modal-subtitle').innerText = isLogin ? 'เข้าสู่ระบบเพื่อจัดการสมาร์ทฟาร์มของคุณ' : 'สร้างบัญชีเพื่อเริ่มใช้งานระบบควบคุมฟาร์ม';
+            document.getElementById('login-form').classList.toggle('hidden', !isLogin);
+            document.getElementById('register-form').classList.toggle('hidden', isLogin);
+            document.getElementById('switch-text').innerText = isLogin ? 'ยังไม่มีบัญชีใช่ไหม?' : 'มีบัญชีอยู่แล้ว?';
+            document.getElementById('switch-btn').innerText = isLogin ? 'สมัครสมาชิกเลย' : 'เข้าสู่ระบบ';
+        }
+
+        function showAlert(msg, isError = true) {
+            const alertBox = document.getElementById('auth-alert');
+            alertBox.innerText = msg;
+            alertBox.className = `mb-4 p-3 rounded-xl text-sm ${isError ? 'bg-rose-50 text-rose-600 border border-rose-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}`;
+            alertBox.classList.remove('hidden');
+        }
+
+        function hideAlert() {
+            document.getElementById('auth-alert').classList.add('hidden');
+        }
+
+        // ==================== สมัครสมาชิก (SUPABASE SIGN UP) ====================
+        async function handleRegister(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btn-register');
+            btn.disabled = true;
+            btn.innerText = 'กำลังบันทึกข้อมูล...';
+
+            const fullName = document.getElementById('reg-fullname').value;
+            const farmName = document.getElementById('reg-farmname').value;
+            const phone = document.getElementById('reg-phone').value;
+            const email = document.getElementById('reg-email').value;
+            const password = document.getElementById('reg-password').value;
+
+            const { data, error } = await supabaseClient.auth.signUp({
+                email: email,
+                password: password,
+                options: {
+                    data: {
+                        full_name: fullName,
+                        farm_name: farmName,
+                        phone: phone
+                    }
+                }
+            });
+
+            btn.disabled = false;
+            btn.innerText = 'สมัครสมาชิกและเข้าใช้งาน';
+
+            if (error) {
+                showAlert('เกิดข้อผิดพลาด: ' + error.message, true);
+                return;
+            }
+
+            if (data.session) {
+                currentUser = data.user;
+                closeAuthModal();
+                await enterDashboard();
+            } else {
+                showAlert('สมัครสมาชิกสำเร็จ! กรุณาตรวจสอบอีเมลเพื่อยืนยันตัวตน (หรือปิด Confirm Email ใน Supabase)', false);
+            }
+        }
+
+        // ==================== เข้าสู่ระบบ (SUPABASE SIGN IN) ====================
+        async function handleLogin(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btn-login');
+            btn.disabled = true;
+            btn.innerText = 'กำลังเข้าสู่ระบบ...';
+
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+
+            const { data, error } = await supabaseClient.auth.signInWithPassword({
+                email: email,
+                password: password
+            });
+
+            btn.disabled = false;
+            btn.innerText = 'เข้าสู่ระบบ';
+
+            if (error) {
+                showAlert('อีเมลหรือรหัสผ่านไม่ถูกต้อง: ' + error.message, true);
+                return;
+            }
+
+            currentUser = data.user;
+            closeAuthModal();
+            await enterDashboard();
+        }
+
+        // ==================== ออกจากระบบ (SUPABASE SIGN OUT) ====================
+        async function handleLogout() {
+            await supabaseClient.auth.signOut();
+            currentUser = null;
+            document.getElementById('dashboard-view').classList.add('hidden');
+            document.getElementById('landing-view').classList.remove('hidden');
+            document.getElementById('nav-user').classList.add('hidden');
+            document.getElementById('nav-guest').classList.remove('hidden');
+        }
+
+        // ==================== เข้าสู่หน้า DASHBOARD ====================
+        async function enterDashboard() {
+            document.getElementById('landing-view').classList.add('hidden');
+            document.getElementById('dashboard-view').classList.remove('hidden');
+            document.getElementById('nav-guest').classList.add('hidden');
+            document.getElementById('nav-user').classList.remove('hidden');
+
+            // ดึงข้อมูลโปรไฟล์จากตาราง public.profiles
+            const { data: profile } = await supabaseClient
+                .from('profiles')
+                .select('*')
+                .eq('id', currentUser.id)
+                .single();
+
+            const farmName = profile?.farm_name || currentUser.user_metadata?.farm_name || 'ฟาร์มของฉัน';
+            const fullName = profile?.full_name || currentUser.user_metadata?.full_name || currentUser.email;
+
+            document.getElementById('nav-farm-name').innerText = farmName;
+            document.getElementById('nav-user-name').innerText = fullName;
+            document.getElementById('dash-farm-title').innerText = `ยินดีต้อนรับสู่ ${farmName}`;
+
+            await loadDeviceLogs();
+        }
+
+        // ==================== บันทึกการกดเปิด-ปิดอุปกรณ์ลง SUPABASE ====================
+        async function toggleDevice(deviceName, isChecked) {
+            if (!currentUser) return;
+            const statusText = isChecked ? 'เปิดทำงาน (ON)' : 'ปิดทำงาน (OFF)';
+
+            const { error } = await supabaseClient
+                .from('device_logs')
+                .insert([{
+                    user_id: currentUser.id,
+                    device_name: deviceName,
+                    status: statusText
+                }]);
+
+            if (error) {
+                alert('บันทึกข้อมูลไม่สำเร็จ: ' + error.message);
+            } else {
+                await loadDeviceLogs();
+            }
+        }
+
+        // ==================== โหลดประวัติการทำงานจาก SUPABASE ====================
+        async function loadDeviceLogs() {
+            if (!currentUser) return;
+            const tbody = document.getElementById('logs-table-body');
+
+            const { data: logs, error } = await supabaseClient
+                .from('device_logs')
+                .select('*')
+                .order('created_at', { ascending: false })
+                .limit(10);
+
+            if (error) {
+                tbody.innerHTML = `<tr><td colspan="3" class="py-4 text-center text-rose-500">โหลดข้อมูลไม่สำเร็จ: ${error.message}</td></tr>`;
+                return;
+            }
+
+            if (!logs || logs.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="3" class="py-6 text-center text-slate-400">ยังไม่มีประวัติการสั่งงานอุปกรณ์ ลองกดสวิตช์ด้านซ้ายดูครับ</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = logs.map(log => {
+                const dateStr = new Date(log.created_at).toLocaleString('th-TH');
+                const isOn = log.status.includes('ON');
+                const badgeClass = isOn ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600';
+                return `
+                    <tr class="hover:bg-slate-50/80">
+                        <td class="py-3 px-4 text-slate-500 text-xs">${dateStr}</td>
+                        <td class="py-3 px-4 font-medium text-slate-800">${log.device_name}</td>
+                        <td class="py-3 px-4">
+                            <span class="px-2.5 py-1 rounded-full text-xs font-medium ${badgeClass}">${log.status}</span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // จำลองการอ่านค่าเซ็นเซอร์ใหม่
+        function refreshSensors() {
+            document.getElementById('val-temp').innerText = (26 + Math.random() * 4).toFixed(1) + ' °C';
+            document.getElementById('val-humid').innerText = Math.floor(60 + Math.random() * 15) + ' %';
+            document.getElementById('val-soil').innerText = Math.floor(48 + Math.random() * 15) + ' %';
+            document.getElementById('val-light').innerText = Math.floor(12000 + Math.random() * 5000).toLocaleString() + ' Lux';
+        }
+    </script>
+</body>
+</html>
